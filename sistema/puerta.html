@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puerta · Advance Salud</title>
+<link rel="icon" type="image/png" href="img/isotipo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* Pantalla de la puerta (opción A, 25-11-2026): clara como el sistema, en el gris del menú. A la izquierda el QR
+     (negro sobre blanco, para que los teléfonos lo lean bien) y, a la derecha, cómo marcar, el horario de hoy y las
+     últimas marcas en una tabla. Cuando alguien marca, su nombre aparece arriba a la derecha y el QR sigue a la vista
+     para el que viene atrás: lima si entra, celeste si sale, rojo si tiene que pasar por recepción. */
+  body { background: var(--menu-fondo); color: var(--texto); }
+  .pt { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  .pt-top { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px 32px; border-bottom: 1px solid #dde3eb; }
+  .pt-marca { display: flex; align-items: center; gap: 12px; }
+  .pt-marca img { width: 52px; height: auto; display: block; }
+  .pt-marca b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--acento); line-height: 1; }
+  .pt-marca b span { color: var(--celeste); }
+  .pt-marca small { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--acento); }
+  .pt-hora { text-align: right; }
+  .pt-hora b { display: block; font-size: 34px; font-weight: 300; line-height: 1; color: var(--tinta); }
+  .pt-hora span { display: block; margin-top: 4px; font-size: 14px; color: var(--suave); }
+  .pt-cuerpo { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 28px; padding: 28px 32px; align-items: start; align-content: start; }
+  .pt-qr { background: var(--superficie); border: 1px solid #dde3eb; border-radius: 16px; padding: 22px; display: grid; gap: 12px; }
+  .pt-qr-caja svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 250px); margin: 0 auto; }
+  .cuenta { height: 6px; border-radius: 99px; background: #e1e6ee; overflow: hidden; }
+  .cuenta i { display: block; height: 100%; background: var(--lima); }
+  .pt-nota { font-size: 14px; color: var(--suave); }
+  .pt-lado { display: grid; gap: 18px; align-content: start; }
+  .pt-lado h1 { font-size: clamp(26px, 2.8vw, 38px); }
+  .pt-pasos { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: clamp(16px, 1.5vw, 20px); }
+  .pt-pasos li { display: flex; align-items: baseline; gap: 12px; }
+  .pt-pasos b { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--superficie); border: 1px solid #c4dff0; color: var(--acento); font-size: 15px; }
+  .pt-sin { margin-top: 10px; font-size: 15px; color: var(--suave); }
+  .pt-horario { font-size: 15px; color: var(--suave); }
+  .pt-horario b { color: var(--tinta); }
+  .pt-horario b.pt-amano { color: #8a5300; }
+  /* Quien acaba de marcar, arriba a la derecha */
+  .pt-marco { display: flex; align-items: center; gap: 18px; padding: 18px 20px; background: var(--superficie); border: 1px solid #dde3eb; border-left: 8px solid var(--lima); border-radius: 14px; }
+  .pt-marco.salida { border-left-color: var(--celeste); }
+  .pt-marco.bloqueado { border-left-color: var(--alerta); }
+  .pt-marco .avatar { width: 84px; height: 84px; border-radius: 18px; font-size: 30px; background: var(--detalle-claro); color: var(--acento); border: 0; }
+  .pt-marco b { display: block; font-size: clamp(26px, 2.8vw, 38px); font-weight: 800; color: var(--tinta); line-height: 1.1; }
+  .pt-marco .linea { display: block; margin-top: 6px; font-size: 18px; color: var(--suave); }
+  .pt-marco.bloqueado .linea { color: var(--alerta-texto); font-weight: 700; }
+  /* Últimas marcas */
+  .pt-tabla { width: 100%; border-collapse: collapse; background: var(--superficie); border: 1px solid #dde3eb; border-radius: 12px; overflow: hidden; font-size: clamp(15px, 1.4vw, 18px); }
+  .pt-tabla th { padding: 8px 14px; background: #e8f1f8; border-bottom: 1px solid #c9dceb; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+  .pt-tabla td { padding: 9px 14px; border-top: 1px solid #eef1f5; }
+  .pt-tabla tr.nuevo td { background: #f3faea; font-weight: 700; }
+  .pt-tabla .vacio { padding: 16px 14px; text-align: left; color: var(--suave); }
+  [hidden] { display: none !important; }
+  /* Tablet vertical: el QR y cómo marcar lado a lado, y el horario y la tabla a todo el ancho debajo */
+  @media (max-width: 900px), (orientation: portrait) {
+    .pt-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "qr ind" "hor hor" "tab tab"; gap: 20px; }
+    .pt-lado { display: contents; }
+    .pt-qr { grid-area: qr; padding: 16px; }
+    .pt-qr-caja svg { max-height: 40vh; }
+    #marco, #indicaciones { grid-area: ind; align-self: start; }
+    .pt-horario { grid-area: hor; }
+    .pt-tabla { grid-area: tab; }
+    .pt-marco { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 600px) { .pt-cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "qr" "ind" "hor" "tab"; } }
+  @media (max-width: 600px) { .pt-top, .pt-cuerpo { padding-left: 16px; padding-right: 16px; } .pt-hora b { font-size: 26px; } }
+</style>
+</head>
+<body>
+<div class="pt">
+  <header class="pt-top">
+    <span class="pt-marca"><img src="img/isotipo.png" alt=""><span><b>Advance <span>Salud</span></b><small>Santa Juana · Gimnasio</small></span></span>
+    <span class="pt-hora"><b id="hora" class="num">--:--</b><span id="fecha"></span></span>
+  </header>
+  <main class="pt-cuerpo">
+    <section class="pt-qr" aria-label="Código para marcar">
+      <div class="pt-qr-caja" id="qr" role="img" aria-label="Código QR de la puerta"></div>
+      <div class="cuenta" aria-hidden="true"><i id="cuenta"></i></div>
+      <p class="pt-nota" id="nota">El código cambia cada 30 segundos.</p>
+    </section>
+    <section class="pt-lado">
+      <div class="pt-marco" id="marco" role="status" aria-live="assertive" hidden></div>
+      <div id="indicaciones">
+        <h1>Marca tu entrada y tu salida</h1>
+        <ol class="pt-pasos"><li><b>1</b>Abre la cámara de tu teléfono</li><li><b>2</b>Escanea el código</li><li><b>3</b>Listo: tu teléfono dice si entraste o saliste</li></ol>
+        <p class="pt-sin">¿Sin teléfono ligado? Pasa por recepción.</p>
+      </div>
+      <p class="pt-horario" id="horarios"></p>
+      <table class="pt-tabla" aria-label="Últimas marcas de hoy"><thead><tr><th>Hora</th><th>Socio</th><th>Movimiento</th></tr></thead><tbody id="ultimas"><tr><td colspan="3" class="vacio">Todavía no hay marcas hoy.</td></tr></tbody></table>
+    </section>
+  </main>
+</div>
+<script src="js/vendor/qr-crear.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  function svgQR(texto) {
+    const q = window.QRCrear(texto), borde = 3, total = q.tamano + borde * 2;
+    let d = '';
+    for (let y = 0; y < q.tamano; y++) for (let x = 0; x < q.tamano; x++) if (q.negro(x, y)) d += `M${x + borde} ${y + borde}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#fff"/><path d="${d}" fill="#0a0a0a"/></svg>`;
+  }
+  // Reloj de arriba
+  function reloj() {
+    const d = new Date();
+    $('hora').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('fecha').textContent = (f => f.charAt(0).toUpperCase() + f.slice(1))(new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(d));
+  }
+  reloj(); setInterval(reloj, 10000);
+
+  let urlActual = '', venceEn = 30000, recibido = Date.now(), tMarco = null;
+  const vistos = new Set();
+  const nota = t => { $('nota').textContent = t; };
+  // Quien acaba de marcar: arriba a la derecha unos segundos; el QR no se tapa.
+  function mostrarMarca(r) {
+    const primero = String(r.nombre || '').split(' ')[0];
+    const titulo = r.tipo === 'entrada' ? `Entrada · ${primero}` : r.tipo === 'salida' ? `Salida · ${primero}` : `${primero}, pasa por recepción`;
+    const linea = r.tipo === 'bloqueado' ? (r.motivo || 'Tu entrada no se registró') : [r.hora, r.plan].filter(Boolean).join(' · ');
+    const m = $('marco');
+    m.className = 'pt-marco ' + (r.tipo === 'salida' || r.tipo === 'bloqueado' ? r.tipo : 'entrada');
+    m.innerHTML = `<span class="avatar" aria-hidden="true">${r.foto ? `<img src="${esc(r.foto)}" alt="">` : esc(r.iniciales)}</span><div><b>${esc(titulo)}</b><span class="linea num">${esc(linea)}</span></div>`;
+    m.hidden = false; $('indicaciones').hidden = true;
+    clearTimeout(tMarco); tMarco = setTimeout(() => { m.hidden = true; $('indicaciones').hidden = false; }, 6000);
+  }
+  function pintarUltimas(lista) {
+    const ahora = Date.now();
+    $('ultimas').innerHTML = lista.length ? lista.map(x => `<tr class="${ahora - new Date(x.cuando).getTime() < 15000 ? 'nuevo' : ''}"><td class="num">${esc(x.hora)}</td><td>${esc(x.nombre)}</td><td>${x.tipo === 'entrada' ? 'Entrada' : 'Salida'}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="vacio">Todavía no hay marcas hoy.</td></tr>';
+  }
+  async function pedir() {
+    try {
+      const j = await (await fetch('/api/puerta', { cache: 'no-store' })).json();
+      if (j.url !== urlActual) { urlActual = j.url; $('qr').innerHTML = svgQR(j.url); }
+      venceEn = j.venceEn; recibido = Date.now();
+      nota(j.listo ? 'El código cambia cada 30 segundos.' : 'Recepción todavía no ha abierto el sistema.');
+      const aMano = j.local && j.local.aMano ? `<b class="pt-amano">${j.local.abierto ? 'Abierto fuera de horario' : 'Cerrado por ahora'}</b> · ` : '';
+      $('horarios').innerHTML = aMano + ((j.horarios || []).length ? 'Hoy · ' + j.horarios.map(h => `${esc(h.nombre)} <b class="num">${esc(h.horario)}</b>`).join(' · ') : '');
+      pintarUltimas(j.ultimas || []);
+      (j.recientes || []).forEach(r => { const k = r.cuando + r.nombre; if (!vistos.has(k)) { vistos.add(k); mostrarMarca(r); } });
+    } catch (_) { nota('Sin conexión con el sistema. Marca tu entrada en recepción.'); }
+  }
+  (function cuenta() {
+    const quedan = Math.max(0, venceEn - (Date.now() - recibido));
+    $('cuenta').style.width = (quedan / 30000 * 100) + '%';
+    requestAnimationFrame(cuenta);
+  })();
+  setInterval(pedir, 1500);
+  pedir();
+})();
+</script>
+</body>
+</html>

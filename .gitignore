@@ -1,0 +1,19 @@
+# Datos reales del gimnasio, respaldos y la clave del servidor: nunca se suben.
+sistema/datos/estado.json
+sistema/datos/estado.json.tmp
+sistema/datos/secreto.txt
+sistema/datos/respaldos/
+
+# Lo que no va en el repositorio: el comercial (su generador y capturas) y los videos terminados, las capturas
+# viejas y lo archivado.
+video-comercial/
+Videos/
+Vistas/
+archivo/
+
+# Archivos del sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+node_modules/

@@ -1,0 +1,82 @@
+/* Pantalla de entrada: iniciar sesión con usuario y contraseña.
+   Mismo gris claro del menú, texto oscuro y los colores de Advance Salud (azul marino, celeste y lima); arriba, la marca
+   «Advance Salud · Santa Juana · Gimnasio» como en su hoja de planes; abajo, el horizonte de la sala de pesas en celeste. */
+
+@keyframes temblar { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+
+.bloqueo {
+  --noche: #072b47; --azul: #044b7e; --azul-osc: #033a61;
+  position: relative; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto;
+  padding: 28px 40px; overflow: hidden; background: var(--menu-fondo); color: var(--texto);
+  overflow: clip; /* recorta el dibujo del fondo sin que la pantalla se pueda desplazar al enfocar un campo */
+}
+.bloqueo :focus-visible { outline-color: var(--azul); }
+.bloqueo b { color: var(--tinta); }
+/* El piso del horizonte queda justo sobre el pie de página; el dibujo crece con el ancho de la pantalla. */
+.bq-horizonte { position: absolute; left: 0; right: 0; bottom: 58px; aspect-ratio: 20 / 3; pointer-events: none; }
+.bq-horizonte svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--celeste); stroke-opacity: .7; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bq-horizonte svg * { vector-effect: non-scaling-stroke; }
+
+.bq-arriba { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.bq-sello { display: flex; align-items: center; gap: 12px; }
+/* El mismo isotipo del menú, un poco más chico, y al lado la marca como en la hoja de planes:
+   «Advance» en azul marino, «Salud» en celeste y debajo «SANTA JUANA · GIMNASIO» espaciado. */
+.bq-sello .bq-logo { width: 50px; height: 50px; border-radius: 14px; }
+.bq-sello .bq-logo { background: #fff; }
+.bq-sello .bq-logo img { width: 38px; }
+.bq-marca { display: grid; gap: 3px; line-height: 1; }
+.bq-marca b { font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--azul); }
+.bq-marca b span { color: var(--celeste); }
+.bq-marca small { font-size: 10.5px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--azul); }
+.bq-hora { text-align: right; }
+.bq-hora b { display: block; font-size: 36px; font-weight: 300; line-height: 1; letter-spacing: -.03em; }
+.bq-hora span { display: block; margin-top: 6px; font-size: 13.5px; color: var(--suave); }
+
+.bq-centro { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 0 40px; text-align: center; }
+.bq-avatar {
+  display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%;
+  background: var(--superficie); color: #b3bccb;
+  box-shadow: 0 0 0 4px var(--azul), 0 0 0 12px rgba(109, 185, 230, .25);
+}
+.bq-avatar svg { width: 56%; height: 56%; fill: currentColor; }
+.bloqueo h1 { margin-top: 26px; font: 800 30px var(--letra); letter-spacing: -.02em; color: var(--tinta); }
+.bq-cargo { margin-top: 6px; font-size: 15px; color: var(--suave); }
+
+.bq-form { display: grid; gap: 10px; width: min(340px, 100%); margin-top: 28px; }
+.bq-form.sacudir { animation: temblar .35s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .bq-form.sacudir { animation: none; } }
+.bq-campo { position: relative; }
+.bloqueo .bq-campo input {
+  height: 50px; min-height: 0; padding: 0 18px; border: 1px solid var(--campo-borde); border-radius: 12px;
+  background: var(--superficie); color: var(--tinta); font-size: 16px;
+}
+.bloqueo .bq-campo input::placeholder { color: #8a94a6; }
+.bloqueo .bq-campo input:focus { border-color: var(--azul); background: var(--superficie); box-shadow: 0 0 0 3px rgba(4, 75, 126, .2); }
+.bloqueo .bq-campo.con-boton input { padding-right: 104px; }
+.bq-ojo, .bq-entrar { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; border: 0; cursor: pointer; }
+.bq-ojo { right: 56px; width: 36px; height: 36px; border-radius: 8px; background: none; color: var(--suave); }
+.bq-ojo:hover { color: var(--tinta); }
+.bq-entrar { right: 6px; width: 40px; height: 40px; border-radius: 9px; background: var(--azul); color: #fff; }
+.bq-entrar:hover { background: var(--azul-osc); }
+.bq-ojo svg, .bq-entrar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bq-mayus { display: none; font-size: 13px; color: #8a5300; }
+.bq-mayus.visible { display: block; }
+.bq-aviso { min-height: 20px; font-size: 13.5px; font-weight: 600; color: var(--alerta-texto); }
+
+.bq-pie { position: relative; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--suave); }
+.bq-vivo { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--lima); vertical-align: 1px; }
+.bq-pie code { padding: 2px 6px; border-radius: 4px; background: #e1e6ee; color: var(--tinta); font: 12.5px var(--numeros); }
+
+@media (max-width: 640px) {
+  .bloqueo { padding: 20px; }
+  .bq-sello .bq-logo { width: 42px; height: 42px; border-radius: 12px; }
+  .bq-sello .bq-logo img { width: 32px; }
+  .bq-sello b { font-size: 15px; }
+  .bq-hora b { font-size: 26px; }
+  .bq-pie { flex-direction: column; }
+  /* En el teléfono el pie ocupa varias líneas: el horizonte va en su propia fila, justo encima,
+     y se ve la parte del centro del dibujo a una altura fija. */
+  .bloqueo { grid-template-rows: auto 1fr auto auto; }
+  .bq-horizonte { position: relative; grid-row: 3; left: auto; right: auto; bottom: auto; margin: 0 -20px; aspect-ratio: auto; height: 110px; }
+  .bq-pie { grid-row: 4; padding-top: 12px; }
+}

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi entrada · Advance Salud</title>
+<link rel="icon" type="image/png" href="img/isotipo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* Página del teléfono del socio (opción A, 25-11-2026): clara como el sistema. Arriba la marca; una tarjeta con lo que
+     pasó (borde lima si entró, celeste si salió, rojo si tiene que pasar por recepción, gris para lo demás), la hora
+     grande y, debajo, su plan, cuándo vence y su horario de hoy. */
+  body { background: var(--menu-fondo); color: var(--texto); }
+  .tel { min-height: 100vh; display: flex; justify-content: center; padding: 22px 18px 32px; }
+  .tel-col { width: min(420px, 100%); display: grid; gap: 14px; align-content: start; }
+  .tel-marca { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #dde3eb; }
+  .tel-marca img { width: 42px; height: auto; display: block; }
+  .tel-marca b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: var(--acento); line-height: 1; }
+  .tel-marca b span { color: var(--celeste); }
+  .tel-marca small { display: block; margin-top: 3px; font-size: 9.5px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--acento); }
+  .tel-vista { display: grid; gap: 12px; }
+  .tel-card { --franja: #b3bccb; background: var(--superficie); border: 1px solid #dde3eb; border-radius: 14px; padding: 16px 18px 16px 24px; display: grid; gap: 4px; box-shadow: inset 5px 0 0 var(--franja); }
+  .tel-card.ok { --franja: var(--lima); }
+  .tel-card.sale { --franja: var(--celeste); }
+  .tel-card.alerta { --franja: var(--alerta); }
+  .tel-card > b { font-size: 21px; font-weight: 800; color: var(--tinta); line-height: 1.2; }
+  .tel-card .tel-hora { font-size: 44px; font-weight: 300; line-height: 1.05; color: var(--tinta); }
+  .tel-card > span { font-size: 16px; color: var(--texto); }
+  .tel-card.alerta .motivo { font-weight: 700; color: var(--alerta-texto); }
+  .tel-quien { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .tel-quien .avatar { width: 56px; height: 56px; border-radius: 14px; font-size: 20px; background: var(--detalle-claro); color: var(--acento); border: 0; }
+  .tel-datos { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 12px 16px; background: var(--superficie); border: 1px solid #dde3eb; border-radius: 12px; font-size: 15px; }
+  .tel-datos dt { color: var(--suave); }
+  .tel-datos dd { margin: 0; font-weight: 600; color: var(--tinta); }
+  .tel-datos .sis-rojo { font-weight: 700; }
+  .tel-nota { font-size: 15px; color: var(--suave); }
+  .tel .boton { width: 100%; }
+</style>
+</head>
+<body>
+<main class="tel"><div class="tel-col">
+  <header class="tel-marca"><img src="img/isotipo.png" alt=""><span><b>Advance <span>Salud</span></b><small>Santa Juana · Gimnasio</small></span></header>
+  <div id="vista" class="tel-vista" aria-live="polite"><p class="tel-nota">Cargando…</p></div>
+</div></main>
+<script>
+(function () {
+  'use strict';
+  const CLAVE = 'acceso-telefono';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const v = document.getElementById('vista');
+  const pintar = html => { v.innerHTML = html; };
+  const token = () => localStorage.getItem(CLAVE);
+  const primero = n => String(n || '').split(' ')[0];
+  const duracion = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+  const avatar = r => `<span class="avatar" aria-hidden="true">${r.foto ? `<img src="${esc(r.foto)}" alt="">` : esc(r.iniciales || '')}</span>`;
+  // Tarjeta: tipo ok (entró, ligado), sale (salió), alerta (no puede entrar) o vacío (lo demás).
+  const tarjeta = (tipo, titulo, hora, texto) => `<div class="tel-card ${tipo}"><b>${titulo}</b>${hora ? `<div class="tel-hora num">${esc(hora)}</div>` : ''}${texto ? `<span>${texto}</span>` : ''}</div>`;
+  // Su plan, cuándo vence y su horario de hoy.
+  const datos = j => j && (j.plan || j.horario) ? `<dl class="tel-datos">${j.plan ? `<dt>Plan</dt><dd>${esc(j.plan)}</dd>` : ''}${j.vence ? `<dt>${j.vencido ? 'Venció' : 'Vence'}</dt><dd class="num ${j.vencido ? 'sis-rojo' : ''}">${esc(j.vence)}</dd>` : ''}${j.horario ? `<dt>Hoy</dt><dd class="num">${esc(j.horario)}</dd>` : ''}</dl>` : '';
+  const nota = t => `<p class="tel-nota">${t}</p>`;
+  const sinLigar = texto => pintar(tarjeta('', texto, '', 'Pasa por recepción para ligar tu teléfono. Es una sola vez.'));
+  const sinConexion = () => pintar(tarjeta('', 'Sin conexión', '', 'Conéctate al wifi del gimnasio y escanea de nuevo.'));
+
+  // El código viene en la dirección: se lee y se borra para que recargar no marque dos veces.
+  const leer = () => {
+    const h = new URLSearchParams(location.search.slice(1) + '&' + location.hash.slice(1));
+    history.replaceState(null, '', location.pathname);
+    return h;
+  };
+
+  async function ligar(codigo) {
+    try {
+      const r = await fetch('/api/vinculo?c=' + encodeURIComponent(codigo), { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok) return pintar(tarjeta('alerta', 'No se pudo ligar', '', esc(j.error)));
+      pintar(`<div class="tel-card"><b>¿Este es tu teléfono?</b><div class="tel-quien">${avatar(j)}<span><b>${esc(j.nombre)}</b></span></div>
+          <span>Desde ahora marcarás tu entrada y tu salida escaneando el QR de la puerta.</span></div>
+        ${token() ? nota('Este teléfono estaba ligado a otra persona: quedará ligado a ti.') : ''}
+        <button class="boton grande" id="si">Sí, ligar este teléfono</button>`);
+      document.getElementById('si').addEventListener('click', async () => {
+        const r2 = await fetch('/api/ligar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo }) });
+        const j2 = await r2.json();
+        if (!r2.ok) return pintar(tarjeta('alerta', 'No se pudo ligar', '', esc(j2.error)));
+        localStorage.setItem(CLAVE, j2.token);
+        pintar(tarjeta('ok', 'Teléfono ligado', '', `Listo, ${esc(primero(j2.nombre))}. Cuando llegues y cuando te vayas, escanea el QR de la puerta.`));
+      });
+    } catch (_) { sinConexion(); }
+  }
+
+  async function marcar(puerta) {
+    if (!token()) return sinLigar('Este teléfono no está ligado');
+    pintar(nota('Marcando…'));
+    try {
+      const r = await fetch('/api/marcar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token(), puerta }) });
+      const j = await r.json();
+      if (!r.ok) return pintar(tarjeta('alerta', 'No se marcó', '', esc(j.error)));
+      if (j.tipo === 'no-ligado') { localStorage.removeItem(CLAVE); return sinLigar('Este teléfono ya no está ligado'); }
+      if (j.tipo === 'entrada') return pintar(tarjeta('ok', 'Entrada registrada', j.hora, `Hola, ${esc(primero(j.nombre))}. Buen entrenamiento.`) + datos(j)
+        + (j.sinSalidaAnterior ? nota('Tu entrada anterior quedó sin salida.') : '') + nota('Al irte, escanea de nuevo el código de la puerta.'));
+      if (j.tipo === 'salida') return pintar(tarjeta('sale', 'Salida registrada', j.hora, `Estuviste ${duracion(j.minutos)}. Nos vemos, ${esc(primero(j.nombre))}.`) + datos(j));
+      if (j.tipo === 'reciente') return pintar(tarjeta('', 'Ya marcaste', j.hora, 'Tu entrada quedó registrada a esa hora. No hace falta marcar de nuevo.') + datos(j));
+      if (j.tipo === 'bloqueado') return pintar(`<div class="tel-card alerta"><b>No puedes entrar todavía</b><span class="motivo">${esc(j.motivo)}</span><span>Pasa por recepción y te ayudarán de inmediato.</span></div>` + datos(j));
+      if (j.tipo === 'sin-entrada') return pintar(tarjeta('', 'Salida sin entrada', '', 'No tenías la entrada marcada. Quedó anotado.'));
+      pintar(tarjeta('', 'No se marcó', '', 'Pasa por recepción.'));
+    } catch (_) { sinConexion(); }
+  }
+
+  async function inicio() {
+    if (!token()) return sinLigar('Este teléfono no está ligado');
+    try {
+      const j = await (await fetch('/api/yo?t=' + encodeURIComponent(token()), { cache: 'no-store' })).json();
+      if (!j.ligado) { localStorage.removeItem(CLAVE); return sinLigar('Este teléfono ya no está ligado'); }
+      pintar(`<div class="tel-card ${j.dentro ? 'ok' : ''}"><b>${j.dentro ? 'Estás dentro del gimnasio' : 'Estás fuera del gimnasio'}</b><div class="tel-quien">${avatar(j)}<span><b>${esc(j.nombre)}</b></span></div></div>`
+        + datos(j) + nota('Para marcar tu entrada o tu salida, escanea el código de la puerta.'));
+    } catch (_) { sinConexion(); }
+  }
+
+  function procesar() {
+    const h = leer();
+    if (h.get('ligar')) ligar(h.get('ligar'));
+    else if (h.get('p')) marcar(h.get('p'));
+    else inicio();
+  }
+  window.addEventListener('hashchange', procesar);
+  procesar();
+})();
+</script>
+</body>
+</html>
